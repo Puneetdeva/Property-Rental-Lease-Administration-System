@@ -1,0 +1,277 @@
+<div class="app-shell">
+  <header class="topbar">
+    <div>
+      <h1>Property Rental &amp; Lease Administration</h1>
+      <p class="subtitle">Full-Stack Portfolio, Occupancy, Lease &amp; Maintenance Control</p>
+    </div>
+    <div class="kpi-bar">
+      <div class="kpi"><span>Properties</span><strong>{{ properties().length }}</strong></div>
+      <div class="kpi"><span>Units</span><strong>{{ units().length }}</strong></div>
+      <div class="kpi"><span>Tenants</span><strong>{{ tenants().length }}</strong></div>
+      <div class="kpi"><span>Leases</span><strong>{{ leases().length }}</strong></div>
+      <div class="kpi"><span>Requests</span><strong>{{ maintenanceRequests().length }}</strong></div>
+    </div>
+  </header>
+
+  <nav class="tabs">
+    <button [class.active]="activeTab() === 'properties'" (click)="setTab('properties')">Properties</button>
+    <button [class.active]="activeTab() === 'units'" (click)="setTab('units')">Rental Units</button>
+    <button [class.active]="activeTab() === 'tenants'" (click)="setTab('tenants')">Tenants</button>
+    <button [class.active]="activeTab() === 'leases'" (click)="setTab('leases')">Leases</button>
+    <button [class.active]="activeTab() === 'maintenance'" (click)="setTab('maintenance')">Maintenance</button>
+  </nav>
+
+  @if (errorMessage()) {
+    <div class="alert error">{{ errorMessage() }}</div>
+  }
+  @if (successMessage()) {
+    <div class="alert success">{{ successMessage() }}</div>
+  }
+
+  <!-- PROPERTIES TAB -->
+  @if (activeTab() === 'properties') {
+    <section class="panel">
+      <h2>Add Property</h2>
+      <form class="form-grid" (ngSubmit)="addProperty()">
+        <input [(ngModel)]="newProperty.propertyCode" name="propertyCode" placeholder="Code (e.g. PROP-01)" required />
+        <input [(ngModel)]="newProperty.propertyName" name="propertyName" placeholder="Property Name" required />
+        <select [(ngModel)]="newProperty.propertyType" name="propertyType">
+          <option value="Apartment">Apartment</option>
+          <option value="Commercial">Commercial</option>
+          <option value="Villa">Villa</option>
+          <option value="Condo">Condo</option>
+        </select>
+        <input [(ngModel)]="newProperty.address" name="address" placeholder="Street Address" required />
+        <input [(ngModel)]="newProperty.city" name="city" placeholder="City" required />
+        <input [(ngModel)]="newProperty.managerName" name="managerName" placeholder="Manager Name" required />
+        <button type="submit" class="btn-primary">Save Property</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th><th>Name</th><th>Type</th><th>Address</th><th>City</th><th>Manager</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of properties(); track p.propertyId) {
+            <tr>
+              <td>{{ p.propertyCode }}</td>
+              <td>{{ p.propertyName }}</td>
+              <td>{{ p.propertyType }}</td>
+              <td>{{ p.address }}</td>
+              <td>{{ p.city }}</td>
+              <td>{{ p.managerName }}</td>
+              <td><span class="badge active">{{ p.active ? 'Active' : 'Inactive' }}</span></td>
+              <td><button class="btn-danger" (click)="removeProperty(p.propertyId)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">No properties recorded yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <!-- UNITS TAB -->
+  @if (activeTab() === 'units') {
+    <section class="panel">
+      <h2>Add Rental Unit</h2>
+      <form class="form-grid" (ngSubmit)="addUnit()">
+        <select [(ngModel)]="newUnit.propertyId" name="propertyId" required>
+          <option [value]="0" disabled>Select Property</option>
+          @for (p of properties(); track p.propertyId) {
+            <option [value]="p.propertyId">{{ p.propertyCode }} - {{ p.propertyName }}</option>
+          }
+        </select>
+        <input [(ngModel)]="newUnit.unitNumber" name="unitNumber" placeholder="Unit # (e.g. A-101)" required />
+        <input type="number" [(ngModel)]="newUnit.floor" name="floor" placeholder="Floor" required />
+        <input type="number" [(ngModel)]="newUnit.bedrooms" name="bedrooms" placeholder="Bedrooms" required />
+        <input type="number" [(ngModel)]="newUnit.monthlyRent" name="monthlyRent" placeholder="Monthly Rent" required />
+        <select [(ngModel)]="newUnit.unitStatus" name="unitStatus">
+          <option value="Vacant">Vacant</option>
+          <option value="Occupied">Occupied</option>
+          <option value="Maintenance">Maintenance</option>
+        </select>
+        <button type="submit" class="btn-primary">Save Unit</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Unit #</th><th>Property</th><th>Floor</th><th>Bedrooms</th><th>Monthly Rent</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of units(); track u.unitId) {
+            <tr>
+              <td>{{ u.unitNumber }}</td>
+              <td>{{ u.property?.propertyName || 'Property #' + u.propertyId }}</td>
+              <td>{{ u.floor }}</td>
+              <td>{{ u.bedrooms }}</td>
+              <td>${{ u.monthlyRent }}</td>
+              <td><span class="badge">{{ u.unitStatus }}</span></td>
+              <td><button class="btn-danger" (click)="removeUnit(u.unitId)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="7" class="empty">No rental units recorded yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <!-- TENANTS TAB -->
+  @if (activeTab() === 'tenants') {
+    <section class="panel">
+      <h2>Register Tenant</h2>
+      <form class="form-grid" (ngSubmit)="addTenant()">
+        <input [(ngModel)]="newTenant.tenantCode" name="tenantCode" placeholder="Tenant Code (e.g. TEN-01)" required />
+        <input [(ngModel)]="newTenant.fullName" name="fullName" placeholder="Full Name" required />
+        <input [(ngModel)]="newTenant.phone" name="phone" placeholder="Phone Number" required />
+        <input type="email" [(ngModel)]="newTenant.email" name="email" placeholder="Email Address" required />
+        <input [(ngModel)]="newTenant.currentAddress" name="currentAddress" placeholder="Current Address" required />
+        <button type="submit" class="btn-primary">Register Tenant</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Code</th><th>Full Name</th><th>Phone</th><th>Email</th><th>Current Address</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (t of tenants(); track t.tenantId) {
+            <tr>
+              <td>{{ t.tenantCode }}</td>
+              <td>{{ t.fullName }}</td>
+              <td>{{ t.phone }}</td>
+              <td>{{ t.email }}</td>
+              <td>{{ t.currentAddress }}</td>
+              <td><button class="btn-danger" (click)="removeTenant(t.tenantId)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="6" class="empty">No tenants registered yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <!-- LEASES TAB -->
+  @if (activeTab() === 'leases') {
+    <section class="panel">
+      <h2>Create Lease Agreement</h2>
+      <form class="form-grid" (ngSubmit)="addLease()">
+        <input [(ngModel)]="newLease.leaseNumber" name="leaseNumber" placeholder="Lease # (e.g. LSE-2026-01)" required />
+        <select [(ngModel)]="newLease.unitId" name="leaseUnitId" required>
+          <option [value]="0" disabled>Select Unit</option>
+          @for (u of units(); track u.unitId) {
+            <option [value]="u.unitId">{{ u.unitNumber }} ({{ u.unitStatus }})</option>
+          }
+        </select>
+        <select [(ngModel)]="newLease.tenantId" name="leaseTenantId" required>
+          <option [value]="0" disabled>Select Tenant</option>
+          @for (t of tenants(); track t.tenantId) {
+            <option [value]="t.tenantId">{{ t.tenantCode }} - {{ t.fullName }}</option>
+          }
+        </select>
+        <input type="date" [(ngModel)]="newLease.startDate" name="startDate" required />
+        <input type="date" [(ngModel)]="newLease.endDate" name="endDate" required />
+        <input type="number" [(ngModel)]="newLease.monthlyRent" name="leaseMonthlyRent" placeholder="Monthly Rent" required />
+        <input type="number" [(ngModel)]="newLease.depositAmount" name="depositAmount" placeholder="Deposit" required />
+        <button type="submit" class="btn-primary">Create Lease</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>Lease #</th><th>Unit</th><th>Tenant</th><th>Start</th><th>End</th><th>Rent</th><th>Deposit</th><th>Status</th><th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (l of leases(); track l.leaseId) {
+            <tr>
+              <td>{{ l.leaseNumber }}</td>
+              <td>{{ l.unit?.unitNumber || 'Unit #' + l.unitId }}</td>
+              <td>{{ l.tenant?.fullName || 'Tenant #' + l.tenantId }}</td>
+              <td>{{ l.startDate }}</td>
+              <td>{{ l.endDate }}</td>
+              <td>${{ l.monthlyRent }}</td>
+              <td>${{ l.depositAmount }}</td>
+              <td><span class="badge active">{{ l.leaseStatus }}</span></td>
+              <td><button class="btn-danger" (click)="removeLease(l.leaseId)">Delete</button></td>
+            </tr>
+          } @empty {
+            <tr><td colspan="9" class="empty">No leases created yet.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+
+  <!-- MAINTENANCE TAB -->
+  @if (activeTab() === 'maintenance') {
+    <section class="panel">
+      <h2>Log Maintenance Request</h2>
+      <form class="form-grid" (ngSubmit)="addMaintenance()">
+        <select [(ngModel)]="newMaintenance.unitId" name="maintUnitId" required>
+          <option [value]="0" disabled>Select Unit</option>
+          @for (u of units(); track u.unitId) {
+            <option [value]="u.unitId">{{ u.unitNumber }}</option>
+          }
+        </select>
+        <select [(ngModel)]="newMaintenance.tenantId" name="maintTenantId" required>
+          <option [value]="0" disabled>Select Tenant</option>
+          @for (t of tenants(); track t.tenantId) {
+            <option [value]="t.tenantId">{{ t.fullName }}</option>
+          }
+        </select>
+        <select [(ngModel)]="newMaintenance.issueCategory" name="issueCategory">
+          <option value="Plumbing">Plumbing</option>
+          <option value="Electrical">Electrical</option>
+          <option value="HVAC">HVAC</option>
+          <option value="Appliance">Appliance</option>
+          <option value="General">General</option>
+        </select>
+        <select [(ngModel)]="newMaintenance.priority" name="priority">
+          <option value="Low">Low</option>
+          <option value="Medium">Medium</option>
+          <option value="High">High</option>
+          <option value="Emergency">Emergency</option>
+        </select>
+        <input [(ngModel)]="newMaintenance.description" name="description" placeholder="Issue Description" required />
+        <button type="submit" class="btn-primary">Submit Request</button>
+      </form>
+
+      <table>
+        <thead>
+          <tr>
+            <th>ID</th><th>Unit</th><th>Tenant</th><th>Category</th><th>Priority</th><th>Description</th><th>Status</th><th>Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of maintenanceRequests(); track m.requestId) {
+            <tr>
+              <td>#{{ m.requestId }}</td>
+              <td>{{ m.unit?.unitNumber || 'Unit #' + m.unitId }}</td>
+              <td>{{ m.tenant?.fullName || 'Tenant #' + m.tenantId }}</td>
+              <td>{{ m.issueCategory }}</td>
+              <td>{{ m.priority }}</td>
+              <td>{{ m.description }}</td>
+              <td><span class="badge">{{ m.status }}</span></td>
+              <td class="actions">
+                @if (m.status !== 'Resolved') {
+                  <button class="btn-secondary" (click)="resolveMaintenance(m)">Resolve</button>
+                }
+                <button class="btn-danger" (click)="removeMaintenance(m.requestId)">Delete</button>
+              </td>
+            </tr>
+          } @empty {
+            <tr><td colspan="8" class="empty">No maintenance requests logged.</td></tr>
+          }
+        </tbody>
+      </table>
+    </section>
+  }
+</div>
